@@ -4,26 +4,21 @@
 [![downloads](https://img.shields.io/npm/dy/v-clipboard)](https://www.npmjs.com/package/v-clipboard)
 [![CI](https://github.com/euvl/v-clipboard/actions/workflows/ci.yml/badge.svg)](https://github.com/euvl/v-clipboard/actions/workflows/ci.yml)
 
-A tiny Vue plugin for copying to the clipboard: a `v-clipboard` directive, a `$clipboard` method and a standalone `copy` function. Works with Vue 3 and Vue 2.7, has no dependencies. A [React hook](#react) is included as well.
+Copy to clipboard for Vue and React. Tiny, typed, no dependencies.
 
-### Supporters
+- **Vue**: a `v-clipboard` directive and a `$clipboard` method (Vue 3 and Vue 2.7)
+- **React**: a `useClipboard()` hook (React 16.8 or newer)
+- **Anywhere**: a plain `copy()` function
 
-<p >
-  <a href="https://blitz.so/yev_vlasenko?utm_source=github" target="_blank" align="left">
-      <img src="https://user-images.githubusercontent.com/1577802/208237314-b5921a5a-4b90-4689-8c0d-4948f98b6ba1.png" />
-  </a>
-  <a href="https://shareback.com?utm_source=github" align="right" target="_blank">
-      <img src="https://user-images.githubusercontent.com/1577802/208237315-4039fb0e-dd59-42e6-829c-bd6fdae7a673.png" />
-  </a>
-</p>
-
-Check them out.
-
-### Install
+## Install
 
 ```bash
 npm install v-clipboard
 ```
+
+## Vue
+
+Register the plugin once.
 
 Vue 3:
 
@@ -43,49 +38,21 @@ import Clipboard from 'v-clipboard'
 Vue.use(Clipboard)
 ```
 
-### Usage
+### Directive
 
-When an element with the `v-clipboard` directive is clicked, the directive's value is copied to the clipboard. Values that are not strings are copied as JSON.
-
-Copying a **value**:
+When an element with the `v-clipboard` directive is clicked, the directive's value is copied to the clipboard.
 
 ```vue
-<button v-clipboard="value">Copy to clipboard</button>
+<button v-clipboard="value">Copy</button>
+
+<button v-clipboard="'some text'">Copy</button>
 ```
+
+Pass a function to compute the value at the moment of the click:
 
 ```vue
-<button v-clipboard="'some text'">Copy to clipboard</button>
+<button v-clipboard="() => value">Copy</button>
 ```
-
-Copying a **lazy** value (the function is called at the moment of the click):
-
-```vue
-<button v-clipboard="() => value">Copy to clipboard</button>
-```
-
-Copying **anything** from your methods:
-
-```js
-this.$clipboard(value)
-```
-
-Without the plugin (for example in `<script setup>`):
-
-```js
-import { copy } from 'v-clipboard'
-
-const copied = await copy(value)
-```
-
-The same function is also available as `Clipboard.copy`:
-
-```js
-import { Clipboard } from 'v-clipboard'
-
-const copied = await Clipboard.copy(value)
-```
-
-`copy`, `Clipboard.copy` and `$clipboard` return a promise that resolves to `true` if the value was copied and `false` if it was not.
 
 ### Events
 
@@ -95,29 +62,33 @@ const copied = await Clipboard.copy(value)
   v-clipboard:success="onCopied"
   v-clipboard:error="onCopyFailed"
 >
-  Copy to clipboard
+  Copy
 </button>
 ```
 
 ```js
-{
-  methods: {
-    onCopied(value, event) {
-      console.log('copied', value)
-    },
+function onCopied(value, event) {
+  console.log('copied', value)
+}
 
-    onCopyFailed(value, event) {
-      console.log('failed to copy', value)
-    }
-  }
+function onCopyFailed(value, event) {
+  console.log('failed to copy', value)
 }
 ```
 
 Both handlers receive the value and the click event.
 
-### React
+### `$clipboard`
 
-The package also ships a React hook (React 16.8 or newer), Vue is not needed for it:
+In the Options API the same copy function is available on the component:
+
+```js
+const copied = await this.$clipboard(value)
+```
+
+With `<script setup>`, import [`copy`](#copy) instead.
+
+## React
 
 ```jsx
 import { useClipboard } from 'v-clipboard/react'
@@ -131,18 +102,43 @@ function CopyButton({ value }) {
 }
 ```
 
-- `copy(value)` works like the standalone `copy` function and resolves to `true` or `false`.
-- `copied` becomes `true` after a successful copy and goes back to `false` after 2 seconds. Change the delay with `useClipboard({ timeout: 5000 })`, or pass `timeout: 0` to keep it `true` until the next copy.
+- `copy(value)` copies the value and resolves to `true` or `false`.
+- `copied` becomes `true` after a successful copy and goes back to `false` after 2 seconds.
 
-### How it works
+Change the delay with `useClipboard({ timeout: 5000 })`, or pass `timeout: 0` to keep `copied` set until the next copy. Vue does not have to be installed to use the hook.
 
-Copying is asynchronous. The library first tries `document.execCommand('copy')`, which works synchronously inside the click. If that fails, it falls back to the [Clipboard API](https://developer.mozilla.org/en-US/docs/Web/API/Clipboard/writeText) (`navigator.clipboard.writeText`), which requires a secure context (HTTPS or localhost).
+## `copy()`
 
-### Demo
+The function behind the directive and the hook can be used on its own, with any framework or none:
+
+```js
+import { copy } from 'v-clipboard'
+
+const copied = await copy(value)
+```
+
+It returns a promise that resolves to `true` if the value was copied and `false` if it was not. It is also exported as `Clipboard.copy`.
+
+## What can be copied
+
+| Value           | What ends up in the clipboard |
+| --------------- | ----------------------------- |
+| string          | the string                    |
+| function        | its return value              |
+| anything else   | `JSON.stringify(value)`       |
+| `null` or unset | an empty string               |
+
+## How it works
+
+The library first tries `document.execCommand('copy')`, which works synchronously inside the click. If that fails, it falls back to the [Clipboard API](https://developer.mozilla.org/en-US/docs/Web/API/Clipboard/writeText) (`navigator.clipboard.writeText`), which requires a secure context (HTTPS or localhost).
+
+Browsers only allow copying in response to a user action, so call `copy` from a click or key handler.
+
+## Demo
 
 https://codesandbox.io/s/epic-waterfall-17yet5?file=/src/App.vue
 
-### Development
+## Development
 
 ```bash
 pnpm install
@@ -161,6 +157,6 @@ git push --follow-tags
 
 The [release workflow](.github/workflows/release.yml) runs the checks, publishes the package to npm (prereleases go to the `next` dist-tag) and creates a GitHub release with generated notes.
 
-### License
+## License
 
 [MIT](LICENSE)
