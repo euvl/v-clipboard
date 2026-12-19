@@ -1,5 +1,5 @@
-import { Convert } from './convert'
-import { Textarea } from './textarea'
+import { toClipboardString } from './convert'
+import { createTextarea } from './textarea'
 
 export const Clipboard = {
   /**
@@ -40,7 +40,7 @@ export const Clipboard = {
    * Writes to clipboard using old-school execCommand('copy').
    */
   writeClipboardExecCommand(value: string) {
-    const textarea = Textarea.createTextarea(value)
+    const textarea = createTextarea(value)
 
     document.body.appendChild(textarea)
 
@@ -77,7 +77,7 @@ export const Clipboard = {
    */
   async copy(input: unknown): Promise<boolean> {
     const data = typeof input === 'function' ? input() : input
-    const value = Convert.asString(data)
+    const value = toClipboardString(data)
 
     if (Clipboard.writeClipboardExecCommand(value)) {
       return true
