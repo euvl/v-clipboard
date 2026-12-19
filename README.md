@@ -128,7 +128,7 @@ pnpm check   # formatting, types, tests and build
 Releases are published by GitHub Actions when a version tag is pushed:
 
 ```bash
-npm version minor   # or patch / major / prerelease --preid next
+pnpm version minor   # or patch / major / prerelease --preid next
 git push --follow-tags
 ```
 

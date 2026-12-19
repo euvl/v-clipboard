@@ -2,7 +2,7 @@ name: Release
 
 # Publishes to npm and creates a GitHub release when a version tag is pushed:
 #
-#   npm version <patch|minor|major|prerelease>
+#   pnpm version <patch|minor|major|prerelease>
 #   git push --follow-tags
 #
 # Authentication uses npm trusted publishing (OIDC), no token is stored.
