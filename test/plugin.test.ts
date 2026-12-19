@@ -8,7 +8,7 @@ import {
   resolveDirective
 } from 'vue'
 import Vue2 from 'vue2'
-import ClipboardPlugin, { Clipboard } from '../src'
+import ClipboardPlugin, { Clipboard, copy } from '../src'
 
 const flush = () => new Promise((resolve) => setTimeout(resolve))
 
@@ -34,7 +34,8 @@ afterEach(() => {
 test('copy() stringifies values and reports success', async () => {
   expect(await Clipboard.copy('text')).toBe(true)
   expect(await Clipboard.copy({ a: 1 })).toBe(true)
-  expect(await Clipboard.copy(() => 'lazy')).toBe(true)
+  expect(await copy(() => 'lazy')).toBe(true)
+  expect(copy).toBe(Clipboard.copy)
   expect(copied).toEqual(['text', '{"a":1}', 'lazy'])
   expect(document.querySelector('textarea')).toBeNull()
 })

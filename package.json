@@ -1,13 +1,13 @@
 {
   "name": "v-clipboard",
-  "description": "Vue.js Clipboard Plugin",
+  "description": "Clipboard plugin for Vue.js with a React hook",
   "author": "https://github.com/euvl",
   "license": "MIT",
   "version": "3.1.0",
   "type": "module",
   "packageManager": "pnpm@12.30.1",
   "scripts": {
-    "build": "vite build && tsc -p tsconfig.build.json",
+    "build": "vite build && vite build --mode react && tsc -p tsconfig.build.json",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "format": "prettier --write .",
@@ -26,7 +26,10 @@
     "clipboard",
     "vue clipboard",
     "copy",
-    "vue copy"
+    "vue copy",
+    "react",
+    "useClipboard",
+    "react clipboard"
   ],
   "files": [
     "dist"
@@ -40,14 +43,32 @@
       "types": "./dist/types/index.d.ts",
       "import": "./dist/v-clipboard.es.js",
       "require": "./dist/v-clipboard.umd.cjs"
+    },
+    "./react": {
+      "types": "./dist/types/react.d.ts",
+      "import": "./dist/react.es.js",
+      "require": "./dist/react.cjs"
     }
   },
   "peerDependencies": {
+    "react": ">=16.8.0",
     "vue": "^2.7.0 || ^3.0.0"
   },
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    },
+    "vue": {
+      "optional": true
+    }
+  },
   "devDependencies": {
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
     "happy-dom": "^21.0.4",
     "prettier": "^3.10.3",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
     "typescript": "^7.1.2",
     "vite": "^8.4.4",
     "vitest": "^5.1.2",

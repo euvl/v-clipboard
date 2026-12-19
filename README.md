@@ -4,7 +4,7 @@
 [![downloads](https://img.shields.io/npm/dy/v-clipboard)](https://www.npmjs.com/package/v-clipboard)
 [![CI](https://github.com/euvl/v-clipboard/actions/workflows/ci.yml/badge.svg)](https://github.com/euvl/v-clipboard/actions/workflows/ci.yml)
 
-A tiny Vue plugin for copying to the clipboard: a `v-clipboard` directive, a `$clipboard` method and a standalone `Clipboard.copy` function. Works with Vue 3 and Vue 2.7, has no dependencies.
+A tiny Vue plugin for copying to the clipboard: a `v-clipboard` directive, a `$clipboard` method and a standalone `copy` function. Works with Vue 3 and Vue 2.7, has no dependencies. A [React hook](#react) is included as well.
 
 ### Supporters
 
@@ -72,12 +72,20 @@ this.$clipboard(value)
 Without the plugin (for example in `<script setup>`):
 
 ```js
+import { copy } from 'v-clipboard'
+
+const copied = await copy(value)
+```
+
+The same function is also available as `Clipboard.copy`:
+
+```js
 import { Clipboard } from 'v-clipboard'
 
 const copied = await Clipboard.copy(value)
 ```
 
-`Clipboard.copy` and `$clipboard` return a promise that resolves to `true` if the value was copied and `false` if it was not.
+`copy`, `Clipboard.copy` and `$clipboard` return a promise that resolves to `true` if the value was copied and `false` if it was not.
 
 ### Events
 
@@ -106,6 +114,25 @@ const copied = await Clipboard.copy(value)
 ```
 
 Both handlers receive the value and the click event.
+
+### React
+
+The package also ships a React hook (React 16.8 or newer), Vue is not needed for it:
+
+```jsx
+import { useClipboard } from 'v-clipboard/react'
+
+function CopyButton({ value }) {
+  const { copy, copied } = useClipboard()
+
+  return (
+    <button onClick={() => copy(value)}>{copied ? 'Copied' : 'Copy'}</button>
+  )
+}
+```
+
+- `copy(value)` works like the standalone `copy` function and resolves to `true` or `false`.
+- `copied` becomes `true` after a successful copy and goes back to `false` after 2 seconds. Change the delay with `useClipboard({ timeout: 5000 })`, or pass `timeout: 0` to keep it `true` until the next copy.
 
 ### How it works
 
