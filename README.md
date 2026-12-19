@@ -1,6 +1,10 @@
-[![npm](https://img.shields.io/npm/v/v-clipboard)](https://img.shields.io/npm/v/v-clipboard)
-[![npm](https://img.shields.io/npm/dy/v-clipboard)](https://img.shields.io/npm/dy/v-clipboard)
+# v-clipboard
 
+[![npm](https://img.shields.io/npm/v/v-clipboard)](https://www.npmjs.com/package/v-clipboard)
+[![downloads](https://img.shields.io/npm/dy/v-clipboard)](https://www.npmjs.com/package/v-clipboard)
+[![CI](https://github.com/euvl/v-clipboard/actions/workflows/ci.yml/badge.svg)](https://github.com/euvl/v-clipboard/actions/workflows/ci.yml)
+
+A tiny Vue plugin for copying to the clipboard: a `v-clipboard` directive, a `$clipboard` method and a standalone `Clipboard.copy` function. Works with Vue 3 and Vue 2.7, has no dependencies.
 
 ### Supporters
 
@@ -18,14 +22,21 @@ Check them out.
 ### Install
 
 ```bash
-npm install --save v-clipboard
+npm install v-clipboard
 ```
 
-```bash
-yarn add v-clipboard
+Vue 3:
+
+```js
+import { createApp } from 'vue'
+import Clipboard from 'v-clipboard'
+
+createApp(App).use(Clipboard).mount('#app')
 ```
 
-```javascript
+Vue 2:
+
+```js
 import Vue from 'vue'
 import Clipboard from 'v-clipboard'
 
@@ -34,53 +45,47 @@ Vue.use(Clipboard)
 
 ### Usage
 
-When an element that contains `v-clipboard` directive is clicked, the value of `value` will be copied into clipboard.
+When an element with the `v-clipboard` directive is clicked, the directive's value is copied to the clipboard. Values that are not strings are copied as JSON.
 
----
-
-Copying **static** value (directive should receive actual value):
+Copying a **value**:
 
 ```vue
-<button v-clipboard="value">
-  Copy to clipboard
-</button>
+<button v-clipboard="value">Copy to clipboard</button>
 ```
 
 ```vue
-<button v-clipboard="'some text'">
-  Copy to clipboard
-</button>
+<button v-clipboard="'some text'">Copy to clipboard</button>
 ```
 
-Copying **dynamic** value (directive should recieve a function that returns value):
+Copying a **lazy** value (the function is called at the moment of the click):
 
 ```vue
-<button v-clipboard="() => value">
-  Copy to clipboard
-</button>
+<button v-clipboard="() => value">Copy to clipboard</button>
 ```
 
-Copying **anything** in your methods:
+Copying **anything** from your methods:
 
 ```js
 this.$clipboard(value)
 ```
 
-Without plugin:
+Without the plugin (for example in `<script setup>`):
 
 ```js
 import { Clipboard } from 'v-clipboard'
 
-await Clipboard.copy(value)
+const copied = await Clipboard.copy(value)
 ```
+
+`Clipboard.copy` and `$clipboard` return a promise that resolves to `true` if the value was copied and `false` if it was not.
 
 ### Events
 
 ```vue
 <button
-  v-clipboard="foo"
-  v-clipboard:success="clipboardSuccessHandler"
-  v-clipboard:error="clipboardErrorHandler"
+  v-clipboard="value"
+  v-clipboard:success="onCopied"
+  v-clipboard:error="onCopyFailed"
 >
   Copy to clipboard
 </button>
@@ -89,29 +94,46 @@ await Clipboard.copy(value)
 ```js
 {
   methods: {
-    clipboardSuccessHandler (value, event) {
-      console.log('success', value)
+    onCopied(value, event) {
+      console.log('copied', value)
     },
 
-    clipboardErrorHandler (value, event) {
-      console.log('error', value)
+    onCopyFailed(value, event) {
+      console.log('failed to copy', value)
     }
   }
 }
 ```
 
+Both handlers receive the value and the click event.
+
 ### How it works
 
-`copy / $clipboard` is an `async` call. Firstly, library makes an attempt to update clibpoard using `execCommand`, if that operation is unsuccessful it makes an attemnt to use Navigator Clipboard API and automatically requests access, waits for access to be granted, then writes to clipboard.
-
+Copying is asynchronous. The library first tries `document.execCommand('copy')`, which works synchronously inside the click. If that fails, it falls back to the [Clipboard API](https://developer.mozilla.org/en-US/docs/Web/API/Clipboard/writeText) (`navigator.clipboard.writeText`), which requires a secure context (HTTPS or localhost).
 
 ### Demo
 
 https://codesandbox.io/s/epic-waterfall-17yet5?file=/src/App.vue
 
+### Development
 
-### Compatibility
+```bash
+pnpm install
+pnpm test    # run tests
+pnpm check   # formatting, types, tests and build
+```
 
-<p align="center">
-  <img src="https://user-images.githubusercontent.com/1577802/28269902-8ae0e01e-6afb-11e7-9981-d4965bac69d1.png">
-</p>
+### Releasing
+
+Releases are published by GitHub Actions when a version tag is pushed:
+
+```bash
+npm version minor   # or patch / major / prerelease --preid next
+git push --follow-tags
+```
+
+The [release workflow](.github/workflows/release.yml) runs the checks, publishes the package to npm (prereleases go to the `next` dist-tag) and creates a GitHub release with generated notes.
+
+### License
+
+[MIT](LICENSE)

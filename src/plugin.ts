@@ -1,85 +1,87 @@
-import { Directive, Plugin } from 'vue'
-import { Cache } from './cache'
+import type { Directive, DirectiveBinding, Plugin } from 'vue'
 import { Clipboard } from './clipboard'
 
-type ClipboardDirective = Function | string | object | null | undefined
+type Callback = (value: unknown, event: MouseEvent) => void
 
-const cache = new Cache()
+type Binding = Pick<DirectiveBinding, 'value'> & { arg?: string }
+
+type State = {
+  value?: unknown
+  success?: Callback
+  error?: Callback
+  onClick?: (event: MouseEvent) => void
+}
+
+const states = new WeakMap<HTMLElement, State>()
+
+const update = (el: HTMLElement, { arg, value }: Binding) => {
+  const state = states.get(el) ?? {}
+
+  states.set(el, state)
+
+  if (arg === 'success' || arg === 'error') {
+    state[arg] = typeof value === 'function' ? value : undefined
+    return
+  }
+
+  state.value = value
+
+  if (!state.onClick) {
+    state.onClick = async (event) => {
+      const { value } = state
+      const data = typeof value === 'function' ? value() : value
+      const copied = await Clipboard.copy(data)
+
+      state[copied ? 'success' : 'error']?.(data, event)
+    }
+
+    el.addEventListener('click', state.onClick)
+  }
+}
+
+const remove = (el: HTMLElement, { arg }: Binding) => {
+  const state = states.get(el)
+
+  if (!state) {
+    return
+  }
+
+  if (arg === 'success' || arg === 'error') {
+    state[arg] = undefined
+    return
+  }
+
+  if (state.onClick) {
+    el.removeEventListener('click', state.onClick)
+  }
+
+  states.delete(el)
+}
+
+const directive: Directive<HTMLElement> & Record<string, unknown> = {
+  beforeMount: update,
+  updated: update,
+  unmounted: remove,
+  /**
+   * Vue 2 compatibility
+   */
+  bind: update,
+  update: update,
+  unbind: remove
+}
 
 export const ClipboardPlugin: Plugin = {
-  install(app) {
-    const context =
-      // @ts-ignore
-      app.version[0] === '3' ? app.config.globalProperties : app.prototype
+  install(app: any) {
+    const context = app.config?.globalProperties ?? app.prototype
 
     context.$clipboard = Clipboard.copy
 
-    app.directive('clipboard', <Directive<HTMLElement, ClipboardDirective>>{
-      beforeMount(el, binding) {
-        const arg = binding.arg
-        const value = binding.value
-        const isFn = typeof value === 'function'
+    app.directive('clipboard', directive)
+  }
+}
 
-        if (arg === 'error' && isFn) {
-          el.dataset.clipboardError = cache.add(value)
-          return
-        }
-
-        if (arg === 'error' && isFn) {
-          el.dataset.clipboardSuccess = cache.add(value)
-          return
-        }
-
-        const onClick = async (event: MouseEvent) => {
-          const success = await Clipboard.copy(value)
-
-          const callbackId = success
-            ? el.dataset.clipboardSuccess
-            : el.dataset.clipboardError
-
-          cache.get(callbackId!)?.(value, event)
-        }
-
-        el.dataset.clipboardClick = cache.add(onClick)
-        el.addEventListener('click', onClick)
-      },
-
-      unmounted(el) {
-        const {
-          clipboardSuccessHandler,
-          clipboardErrorHandler,
-          clipboardClickHandler
-        } = el.dataset
-
-        if (clipboardSuccessHandler) {
-          cache.delete(clipboardSuccessHandler)
-        }
-
-        if (clipboardErrorHandler) {
-          cache.delete(clipboardErrorHandler)
-        }
-
-        if (clipboardClickHandler) {
-          const handler = cache.get(clipboardClickHandler)
-
-          if (handler) {
-            el.removeEventListener('click', handler as () => {})
-            cache.delete(clipboardClickHandler)
-          }
-        }
-      },
-      /**
-       * Vue 2 compatability
-       */
-      get bind() {
-        // @ts-ignore
-        return this.beforeMount
-      },
-
-      get unbind() {
-        // @ts-ignore
-        return this.unmounted
-      }
-    })
+declare module 'vue' {
+  interface ComponentCustomProperties {
+    $clipboard: typeof Clipboard.copy
   }
 }

@@ -3,7 +3,7 @@ import { Textarea } from './textarea'
 
 export const Clipboard = {
   /**
-   * Requests Navigator API persmission to clipboard.
+   * Queries the Permissions API for clipboard write access.
    */
   async requestClipboardPermission() {
     return navigator.permissions.query({
@@ -11,17 +11,30 @@ export const Clipboard = {
     })
   },
   /**
-   * Writes to cliboard using Navigator API.
+   * Writes to clipboard using the async Clipboard API.
    */
   async writeClipboard(value: string) {
-    const permissions = await Clipboard.requestClipboardPermission()
-
-    if (permissions.state === 'granted') {
-      await navigator.clipboard.writeText(value)
-      return true
+    if (!navigator.clipboard?.writeText) {
+      return false
     }
 
-    return false
+    try {
+      const permission = await Clipboard.requestClipboardPermission()
+
+      if (permission.state === 'denied') {
+        return false
+      }
+    } catch {
+      // Firefox and Safari do not know the "clipboard-write" permission,
+      // writing is still allowed there after a user gesture.
+    }
+
+    try {
+      await navigator.clipboard.writeText(value)
+      return true
+    } catch {
+      return false
+    }
   },
   /**
    * Writes to clipboard using old-school execCommand('copy').
@@ -31,43 +44,45 @@ export const Clipboard = {
 
     document.body.appendChild(textarea)
 
-    if (navigator.userAgent.match(/ipad|ipod|iphone/i)) {
-      textarea.contentEditable = 'true'
-      textarea.readOnly = true
+    try {
+      if (navigator.userAgent.match(/ipad|ipod|iphone/i)) {
+        textarea.contentEditable = 'true'
+        textarea.readOnly = true
 
-      const range = document.createRange()
+        const range = document.createRange()
 
-      range.selectNodeContents(textarea)
+        range.selectNodeContents(textarea)
 
-      const selection = window.getSelection()
+        const selection = window.getSelection()
 
-      if (selection) {
-        selection.removeAllRanges()
-        selection.addRange(range)
-        textarea.setSelectionRange(0, 999999)
+        if (selection) {
+          selection.removeAllRanges()
+          selection.addRange(range)
+          textarea.setSelectionRange(0, 999999)
+        }
+      } else {
+        textarea.select()
       }
-    } else {
-      textarea.select()
+
+      return document.execCommand('copy')
+    } catch {
+      return false
+    } finally {
+      document.body.removeChild(textarea)
     }
-
-    const result = document.execCommand('copy')
-    document.body.removeChild(textarea)
-
-    return result
   },
   /**
-   * Maes an attempt to copy data to the clipboard.
+   * Makes an attempt to copy data to the clipboard.
+   * Resolves to `true` if the value was copied, `false` otherwise.
    */
-  async copy(input: any) {
+  async copy(input: unknown): Promise<boolean> {
     const data = typeof input === 'function' ? input() : input
     const value = Convert.asString(data)
 
-    const copied = Clipboard.writeClipboardExecCommand(value)
-
-    if (copied) {
+    if (Clipboard.writeClipboardExecCommand(value)) {
       return true
     }
 
-    await Clipboard.writeClipboard(value)
+    return Clipboard.writeClipboard(value)
   }
 }

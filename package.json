@@ -2,17 +2,25 @@
   "name": "v-clipboard",
   "description": "Vue.js Clipboard Plugin",
   "author": "https://github.com/euvl",
-  "private": false,
   "license": "MIT",
-  "version": "3.0.0-next.1",
+  "version": "3.1.0",
   "type": "module",
+  "packageManager": "pnpm@12.30.1",
   "scripts": {
-    "build": "vite build"
+    "build": "vite build && tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "check": "pnpm run format:check && pnpm run typecheck && pnpm test && pnpm run build",
+    "prepublishOnly": "pnpm run check"
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/euvl/v-clipboard.git"
+    "url": "git+https://github.com/euvl/v-clipboard.git"
   },
+  "homepage": "https://github.com/euvl/v-clipboard#readme",
+  "bugs": "https://github.com/euvl/v-clipboard/issues",
   "keywords": [
     "vue",
     "clipboard",
@@ -23,24 +31,27 @@
   "files": [
     "dist"
   ],
-  "main": "./dist/v-clipboard.umd.js",
+  "sideEffects": false,
+  "main": "./dist/v-clipboard.umd.cjs",
   "module": "./dist/v-clipboard.es.js",
   "types": "./dist/types/index.d.ts",
   "exports": {
     ".": {
+      "types": "./dist/types/index.d.ts",
       "import": "./dist/v-clipboard.es.js",
-      "require": "./dist/v-clipboard.umd.js"
+      "require": "./dist/v-clipboard.umd.cjs"
     }
   },
-  "dependencies": {
-    "vue": "^3.2.45"
+  "peerDependencies": {
+    "vue": "^2.7.0 || ^3.0.0"
   },
   "devDependencies": {
-    "@types/node": "^18.11.15",
-    "@vitejs/plugin-vue": "^4.0.0",
-    "typescript": "^4.9.3",
-    "vite": "^4.0.0",
-    "vite-plugin-dts": "^1.7.1",
-    "vue-tsc": "^1.0.11"
+    "happy-dom": "^21.0.4",
+    "prettier": "^3.10.3",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.4",
+    "vitest": "^5.1.2",
+    "vue": "^3.5.48",
+    "vue2": "npm:vue@^2.7.16"
   }
 }
